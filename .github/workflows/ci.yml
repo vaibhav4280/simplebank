@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      DB_SOURCE: postgresql://root:${{ secrets.POSTGRES_PASSWORD }}@localhost:5433/simple_bank?sslmode=disable
+      DB_SOURCE: postgresql://root:${{ secrets.POSTGRES_PASSWORD_URLENCODED }}@localhost:5433/simple_bank?sslmode=disable
       SERVER_ADDRESS: :8080
 
     services:
