@@ -7,26 +7,31 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Store provides all functions to execute database queries and transactions.
-type Store struct {
+type Store interface {
+	Querier
+	TransferTx(ctx context.Context, arg TransferTxParams) (TransferTxResult, error)
+}
+
+// SQLStore provides all functions to execute database queries and transactions.
+type SQLStore struct {
 	*Queries
 	db *pgxpool.Pool
 }
 
 // NewStore creates a new Store.
-func NewStore(db *pgxpool.Pool) *Store {
+func NewStore(db *pgxpool.Pool) Store {
 	if db == nil {
 		panic("NewStore received a nil database pool")
 	}
 
-	return &Store{
+	return &SQLStore{
 		db:      db,
 		Queries: New(db),
 	}
 }
 
 // execTx executes a function within a database transaction.
-func (store *Store) execTx(
+func (store *SQLStore) execTx(
 	ctx context.Context,
 	fn func(*Queries) error,
 ) error {
@@ -68,7 +73,7 @@ type TransferTxResult struct {
 }
 
 // TransferTx performs a money transfer between two accounts.
-func (store *Store) TransferTx(
+func (store *SQLStore) TransferTx(
 	ctx context.Context,
 	arg TransferTxParams,
 ) (TransferTxResult, error) {

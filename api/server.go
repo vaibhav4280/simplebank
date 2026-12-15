@@ -7,13 +7,12 @@ import (
 
 // server serves the API endpoints for the application.
 type Server struct {
-	store *db.Store
+	store  db.Store
 	router *gin.Engine
 }
 
-
 // NewServer creates a new HTTP server and sets up routing for the API endpoints.
-func NewServer(store *db.Store) *Server {
+func NewServer(store db.Store) *Server {
 	server := &Server{
 		store: store,
 	}

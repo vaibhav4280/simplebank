@@ -14,7 +14,6 @@ func TestTransferTx(t *testing.T) {
 	store := NewStore(testDB)
 
 	require.NotNil(t, store)
-	require.NotNil(t, store.db)
 
 	account1 := createRandomAccount(t)
 	account2 := createRandomAccount(t)
@@ -162,7 +161,6 @@ func TestTransferTxDeadlock(t *testing.T) {
 	store := NewStore(testDB)
 
 	require.NotNil(t, store)
-	require.NotNil(t, store.db)
 
 	account1 := createRandomAccount(t)
 	account2 := createRandomAccount(t)

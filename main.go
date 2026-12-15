@@ -8,12 +8,18 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/vaibhav4280/simplebank/api"
 	db "github.com/vaibhav4280/simplebank/db/sqlc"
+	"github.com/vaibhav4280/simplebank/util"
 )
 
-const dbSource = "postgresql://root:vaibhav%402024@localhost:5433/simple_bank?sslmode=disable"
-const serverAddress = ":8080"
 
 func main() {
+	config, err := util.LoadConfig(".")
+	if err != nil {
+		log.Fatal("cannot load config:", err)
+	}
+
+	dbSource := config.DBSource
+	serverAddress := config.ServerAddress
 	conn, err := pgxpool.New(context.Background(), dbSource)
 	if err != nil {
 		log.Fatal("cannot connect to db:", err)

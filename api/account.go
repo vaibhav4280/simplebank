@@ -21,7 +21,7 @@ func (server *Server) createAccount(ctx *gin.Context) {
 		return
 	}
 
-	// Create the account in the database 
+	// Create the account in the database
 	arg := db.CreateAccountParams{
 		Owner:    req.Owner,
 		Currency: req.Currency,

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/vaibhav4280/simplebank/util"
 )
 
 var testQueris *Queries
@@ -15,6 +16,13 @@ var testDB *pgxpool.Pool
 const dbSource = "postgresql://root:vaibhav%402024@localhost:5433/simple_bank?sslmode=disable"
 
 func TestMain(m *testing.M) {
+	// this is because the test file is in db/sqlc folder and the config file is in the root folder of the project. So we need to go two levels up to reach the root folder.
+	config, errs := util.LoadConfig("../..")
+	if errs != nil {
+		log.Fatal("cannot load config:", errs)
+	}
+
+	dbSource := config.DBSource
 	var err error
 
 	// Initialize database connection pool.
