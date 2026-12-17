@@ -7,7 +7,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
-	"github.com/techschool/simplebank/util"
+	"github.com/vaibhav4280/simplebank/util"
 )
 
 func TestJWTMaker(t *testing.T) {

@@ -74,5 +74,5 @@ func (server *Server) validAccountID(ctx *gin.Context, accountID int64, currency
 		return account ,false
 	}
 
-	return account ,false
+	return account ,true
 }

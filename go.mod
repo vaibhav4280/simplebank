@@ -14,7 +14,6 @@ require (
 	github.com/pkg/errors v0.9.1
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1
-	github.com/techschool/simplebank v0.0.0-20250420075428-97f000fe58ad
 	golang.org/x/crypto v0.54.0
 )
 
