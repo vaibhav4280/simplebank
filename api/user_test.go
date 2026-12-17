@@ -17,6 +17,7 @@ import (
 	mockdb "github.com/vaibhav4280/simplebank/db/mock"
 	db "github.com/vaibhav4280/simplebank/db/sqlc"
 	"github.com/vaibhav4280/simplebank/util"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type eqCreateUserParamsMatcher struct {
@@ -110,7 +111,9 @@ func TestCreateUserAPI(t *testing.T) {
 				store.EXPECT().
 					CreateUser(gomock.Any(), gomock.Any()).
 					Times(1).
-					Return(db.Users{},  "23505")
+					Return(db.Users{}, &pgconn.PgError{
+						Code: "23505",
+					})
 			},
 			checkResponse: func(recorder *httptest.ResponseRecorder) {
 				require.Equal(t, http.StatusForbidden, recorder.Code)

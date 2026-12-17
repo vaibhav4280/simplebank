@@ -6,7 +6,9 @@ import (
     "time"
 
     "github.com/gin-gonic/gin"
-    "github.com/jackc/pgx/v5/pgconn"
+    "github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"errors"
 
     db "github.com/vaibhav4280/simplebank/db/sqlc"
     "github.com/vaibhav4280/simplebank/util"
@@ -103,7 +105,7 @@ func (server *Server) loginUser(ctx *gin.Context) {
 
 	user, err := server.store.GetUser(ctx, req.Username)
 	if err != nil {
-		if err==db.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			ctx.JSON(http.StatusNotFound, errorResponse(err))
 			return
 		}
@@ -127,7 +129,6 @@ func (server *Server) loginUser(ctx *gin.Context) {
 	}
 
 	
-
 	rsp := loginUserResponse{
 		AccessToken: accessToken,
 		User: newUserResponse(user),
