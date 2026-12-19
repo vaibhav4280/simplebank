@@ -1,5 +1,5 @@
 
-name: ci-test
+name: run unit tests
 
 on:
   push:
