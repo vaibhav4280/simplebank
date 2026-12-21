@@ -1,11 +1,9 @@
-
 name: run unit tests
 
 on:
-  push:
-    branches: ["main"]
   pull_request:
     branches: ["main"]
+  workflow_call:
 
 jobs:
   tests:
@@ -43,10 +41,10 @@ jobs:
 
       - name: Create app.env
         run: |
-          cat > app.env <<EOF
+          cat > app.env <<EOT
           DB_SOURCE=${DB_SOURCE}
           SERVER_ADDRESS=${SERVER_ADDRESS}
-          EOF
+          EOT
 
       - name: Install golang-migrate
         run: |
