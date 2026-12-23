@@ -7,6 +7,7 @@ import (
 )
 
 type Config struct {
+	ENVIRONMENT string `mapstructure:"ENVIRONMENT "`
 	DBSource      string `mapstructure:"DB_SOURCE"`
 	HTTPServerAddress string `mapstructure:"HTTP_SERVER_ADDRESS"`
 	TokenSymmetricKey string `mapstructure:"TOKEN_SYMMETRIC_KEY"`
