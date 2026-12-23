@@ -5,16 +5,22 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
+
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/rakyll/statik/fs"
+	"github.com/rs/zerolog"
 	"github.com/vaibhav4280/simplebank/api"
 	db "github.com/vaibhav4280/simplebank/db/sqlc"
+	_ "github.com/vaibhav4280/simplebank/doc/statik"
 	"github.com/vaibhav4280/simplebank/gapi"
 	"github.com/vaibhav4280/simplebank/pb"
 	"github.com/vaibhav4280/simplebank/util"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
-	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/protobuf/encoding/protojson"
+	zerologlog "github.com/rs/zerolog/log"
 )
 
 
@@ -22,6 +28,12 @@ func main() {
 	config, err := util.LoadConfig(".")
 	if err != nil {
 		log.Fatal("cannot load config:", err)
+	}
+
+	if config.ENVIRONMENT == "development" {
+		zerologlog.Logger = zerologlog.Output(
+			zerolog.ConsoleWriter{Out: os.Stderr},
+		)
 	}
 
 	dbSource := config.DBSource
@@ -64,13 +76,22 @@ func runGatewayServer(config util.Config,store db.Store) {
 	mux := http.NewServeMux()
 	mux.Handle("/", grpcMux)
 
+	statikFS , err := fs.New()
+	if err!=nil {
+		log.Fatal("cannot create statik file system",err)
+	}
+	swaggerHandler := http.StripPrefix("/swagger/",http.FileServer(statikFS))
+
+	mux.Handle("/swagger/",swaggerHandler)
+
 	listener, err := net.Listen("tcp", config.HTTPServerAddress)
 	if err != nil {
 		log.Fatal("cannot create listener",err)
 	}
 
 	log.Printf("start HTTP gateway server at %s", listener.Addr().String())
-	err = http.Serve(listener, mux)
+	handler := gapi.HttpLogger(mux)
+	err = http.Serve(listener, handler)
 	if err != nil {
 		log.Fatal("cannot start HTTP gateway server",err)
 	}
@@ -82,7 +103,8 @@ func runGrpcServer(config util.Config , store db.Store){
 	if err!=nil{
 		log.Fatal("cannot create server :",err)
 	}
-	grpcServer := grpc.NewServer()
+	grpcLogger:=grpc.UnaryInterceptor(gapi.GrpcLogger)
+	grpcServer := grpc.NewServer(grpcLogger)
 	pb.RegisterSimpleBankServer(grpcServer,server)
 	reflection.Register(grpcServer)
 	listener , err :=net.Listen("tcp",config.GRPCServerAddress)
@@ -91,7 +113,6 @@ func runGrpcServer(config util.Config , store db.Store){
 	}
 	log.Printf("start gRPC server at %s",listener.Addr().String())
 	err = grpcServer.Serve(listener)
-
 
 }
 
