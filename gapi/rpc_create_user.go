@@ -3,15 +3,17 @@ package gapi
 import (
 	"context"
 	"errors"
-
+	"time"
+	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgconn"
 	db "github.com/vaibhav4280/simplebank/db/sqlc"
 	"github.com/vaibhav4280/simplebank/pb"
 	"github.com/vaibhav4280/simplebank/util"
+	"github.com/vaibhav4280/simplebank/val"
+	"github.com/vaibhav4280/simplebank/worker"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"github.com/vaibhav4280/simplebank/val"
-	"google.golang.org/genproto/googleapis/rpc/errdetails"
 )
 
 func (server *Server) CreateUser(ctx context.Context, req *pb.CreateUserRequest) (*pb.CreateUserResponse, error) {
@@ -24,23 +26,44 @@ func (server *Server) CreateUser(ctx context.Context, req *pb.CreateUserRequest)
 		return nil, status.Errorf(codes.Internal, "failed to hash password: %s", err)
 	}
 
-	arg := db.CreateUserParams{
-		Username:       req.GetUsername(),
-		HashedPassword: hashedPassword,
-		FullName:       req.GetFullName(),
-		Email:          req.GetEmail(),
-	}
+	arg := db.CreateUserTxParams{
+		CreateUserParams: db.CreateUserParams{
+			Username:       req.GetUsername(),
+			HashedPassword: hashedPassword,
+			FullName:       req.GetFullName(),
+			Email:          req.GetEmail(),
+		},
+		AfterCreate: func(user db.Users) error {
+			taskPayload := &worker.PayloadSendVerifyEmail{
+				Username: user.Username,
+			}
+			opts := []asynq.Option{
+				asynq.MaxRetry(10),
+				asynq.ProcessIn(10 * time.Second),
+				asynq.Queue(worker.QueueCritical),
+			}
 
-	user, err := server.store.CreateUser(ctx, arg)
-	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique violation
-			return nil, status.Errorf(codes.AlreadyExists, "user already exists: %s", err)
+			return server.taskDistributor.DistributeTaskSendVerifyEmail(ctx, taskPayload, opts...)
+		},
+	}	
+		txResult, err := server.store.CreateUserTx(ctx, arg)
+		if err != nil {
+			var pgErr *pgconn.PgError
+
+			if errors.As(err, &pgErr) {
+				if pgErr.Code == "23505" {
+					return nil, status.Error(codes.AlreadyExists, "username or email already exists")
+				}
+			}
+
+			return nil, status.Errorf(
+				codes.Internal,
+				"failed to create user: %s",
+				err,
+			)
 		}
-		return nil, status.Errorf(codes.Internal, "failed to create user: %s", err)
-	}
 
-	return &pb.CreateUserResponse{User: convertUser(user)}, nil
+	return &pb.CreateUserResponse{User: convertUser(txResult.User)}, nil
 }
 
 func validateCreateUserRequest(req *pb.CreateUserRequest) (violations []*errdetails.BadRequest_FieldViolation) {

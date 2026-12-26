@@ -2,27 +2,40 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"github.com/rs/cors"
+	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rakyll/statik/fs"
 	"github.com/rs/zerolog"
+	zerologlog "github.com/rs/zerolog/log"
 	"github.com/vaibhav4280/simplebank/api"
 	db "github.com/vaibhav4280/simplebank/db/sqlc"
 	_ "github.com/vaibhav4280/simplebank/doc/statik"
 	"github.com/vaibhav4280/simplebank/gapi"
+	"github.com/vaibhav4280/simplebank/mail"
 	"github.com/vaibhav4280/simplebank/pb"
 	"github.com/vaibhav4280/simplebank/util"
+	"github.com/vaibhav4280/simplebank/worker"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/protobuf/encoding/protojson"
-	zerologlog "github.com/rs/zerolog/log"
 )
 
+var interruptSignals = []os.Signal{
+	os.Interrupt,
+	syscall.SIGTERM,
+	syscall.SIGINT,
+}
 
 func main() {
 	config, err := util.LoadConfig(".")
@@ -30,27 +43,74 @@ func main() {
 		log.Fatal("cannot load config:", err)
 	}
 
+
 	if config.ENVIRONMENT == "development" {
 		zerologlog.Logger = zerologlog.Output(
 			zerolog.ConsoleWriter{Out: os.Stderr},
 		)
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), interruptSignals...)
+	defer stop()
 
 	dbSource := config.DBSource
-	conn, err := pgxpool.New(context.Background(), dbSource)
+	conn, err := pgxpool.New(ctx, dbSource)
 	if err != nil {
 		log.Fatal("cannot connect to db:", err)
 	}
 	defer conn.Close()
 
 	store := db.NewStore(conn)
-	go runGatewayServer(*config,store)
-	runGrpcServer(*config,store)
-	
+	redisOpt := asynq.RedisClientOpt{
+		Addr:config.RedisAddress,
+	}
+	waitGroup, ctx := errgroup.WithContext(ctx)
+	taskDistributor := worker.NewRedisTaskDistributor(redisOpt)
+	runTaskProcessor(ctx,waitGroup,*config,redisOpt,store)
+	runGatewayServer(ctx,waitGroup,*config,store,taskDistributor)
+	runGrpcServer(ctx,waitGroup,*config,store,taskDistributor)
+	err = waitGroup.Wait()
+	if err !=nil{
+		log.Fatal("error from wait group",err)
+	}
 }
 
-func runGatewayServer(config util.Config,store db.Store) {
-	server, err := gapi.NewServer(config, store)
+func runTaskProcessor(
+    ctx context.Context,
+    waitGroup *errgroup.Group,
+    config util.Config,
+    redisOpt asynq.RedisClientOpt,
+    store db.Store,
+) {
+    mailer := mail.NewGmailSender(
+        config.EmailSenderName,
+        config.EmailSenderAddress,
+        config.EmailSenderPassword,
+    )
+
+    taskProcessor := worker.NewRedisTaskProcessor(redisOpt, store, mailer)
+
+    zerologlog.Info().Msg("start task processor")
+
+    err := taskProcessor.Start()
+    if err != nil {
+        zerologlog.Fatal().Err(err).Msg("failed to start task processor")
+    }
+
+    waitGroup.Go(func() error {
+        <-ctx.Done()
+
+        zerologlog.Info().Msg("graceful shutdown task processor")
+
+        taskProcessor.Shutdown()
+
+        zerologlog.Info().Msg("task processor is stopped")
+
+        return nil
+    })
+}
+
+func runGatewayServer(ctx context.Context,waitGroup *errgroup.Group,config util.Config,store db.Store,taskDistributor worker.TaskDistributor) {
+	server, err := gapi.NewServer(config, store,taskDistributor)
 	if err != nil {
 		log.Fatal("cannot create server",err)
 	}
@@ -65,8 +125,7 @@ func runGatewayServer(config util.Config,store db.Store) {
 	})
 
 	grpcMux := runtime.NewServeMux(jsonOption)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	
 
 	err = pb.RegisterSimpleBankHandlerServer(ctx, grpcMux, server)
 	if err != nil {
@@ -84,22 +143,61 @@ func runGatewayServer(config util.Config,store db.Store) {
 
 	mux.Handle("/swagger/",swaggerHandler)
 
-	listener, err := net.Listen("tcp", config.HTTPServerAddress)
-	if err != nil {
-		log.Fatal("cannot create listener",err)
+	c := cors.New(cors.Options{
+		AllowedOrigins: config.AllowedOrigins,                      
+		AllowedMethods: []string{
+			http.MethodHead,
+			http.MethodOptions,
+			http.MethodGet,
+			http.MethodPost,
+			http.MethodPut,
+			http.MethodPatch,
+			http.MethodDelete,
+		},
+		AllowedHeaders: []string{
+			"Content-Type",
+			"Authorization",
+		},
+		AllowCredentials: true,
+	})
+	handler :=c.Handler(gapi.HttpLogger(mux))
+
+	httpServer :=http.Server{
+		Handler: handler,
+		Addr:config.HTTPServerAddress,
 	}
 
-	log.Printf("start HTTP gateway server at %s", listener.Addr().String())
-	handler := gapi.HttpLogger(mux)
-	err = http.Serve(listener, handler)
-	if err != nil {
-		log.Fatal("cannot start HTTP gateway server",err)
-	}
+	waitGroup.Go(func() error{
+		log.Printf("start HTTP gateway server at %s", httpServer.Addr)
+		err = httpServer.ListenAndServe()
+		if err != nil {
+			if errors.Is(err,http.ErrServerClosed){
+				return nil
+			}
+			log.Fatal("Http server failed to serve",err)
+			return err
+		}
+		return nil
+	})
+
+	waitGroup.Go(func() error{
+		<-ctx.Done()
+		zerologlog.Info().Msg("graceful shutdown http server")
+		err:= httpServer.Shutdown(context.Background())
+		if err !=nil{
+			zerologlog.Error().Err(err).Msg("failed to shutdown http gateway server")
+			return err
+		}
+		zerologlog.Info().Msg("http server is stopped")
+
+		return nil
+	})
+	
 }
 
 
-func runGrpcServer(config util.Config , store db.Store){
-	server,err := gapi.NewServer(config,store)
+func runGrpcServer(ctx context.Context,waitGroup *errgroup.Group,config util.Config , store db.Store,taskDistributor worker.TaskDistributor){
+	server,err := gapi.NewServer(config,store,taskDistributor)
 	if err!=nil{
 		log.Fatal("cannot create server :",err)
 	}
@@ -111,9 +209,28 @@ func runGrpcServer(config util.Config , store db.Store){
 	if err!=nil{
 		log.Fatal("cannot create listner")
 	}
-	log.Printf("start gRPC server at %s",listener.Addr().String())
-	err = grpcServer.Serve(listener)
 
+	waitGroup.Go(func() error{
+		log.Printf("start gRPC server at %s",listener.Addr().String())
+		err = grpcServer.Serve(listener)
+		if err!=nil{
+			if errors.Is(err,grpc.ErrServerStopped){
+				return nil
+			}
+			zerologlog.Error().Err(err).Msg("grpc server failed to serve")
+			return err
+		}
+		return nil
+	})
+	waitGroup.Go(func() error {
+		<-ctx.Done()
+		zerologlog.Info().Msg("graceful shutdown grpc server")
+
+		grpcServer.GracefulStop()
+		zerologlog.Info().Msg("grpc server is stopped")
+
+		return nil
+	})
 }
 
 func runGinServer(config util.Config , store db.Store){
