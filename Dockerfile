@@ -46,6 +46,6 @@ COPY db/migration ./migration
 # Permissions
 RUN chmod +x main migrate start.sh wait-for.sh
 
-EXPOSE 8080
+EXPOSE 8080 9090
 
 CMD ["./main"]
