@@ -48,4 +48,5 @@ RUN chmod +x main migrate start.sh wait-for.sh
 
 EXPOSE 8080 9090
 
-CMD ["./main"]
+ENTRYPOINT ["/app/start.sh"]
+CMD ["/app/main"]
