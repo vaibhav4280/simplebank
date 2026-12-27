@@ -75,16 +75,27 @@ func (q *Queries) GetUser(ctx context.Context, username string) (Users, error) {
 	return i, err
 }
 
+const isEmailTaken = `-- name: IsEmailTaken :one
+SELECT EXISTS (SELECT 1 FROM users WHERE email = $1)
+`
+
+func (q *Queries) IsEmailTaken(ctx context.Context, email string) (bool, error) {
+	row := q.db.QueryRow(ctx, isEmailTaken, email)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const updateUser = `-- name: UpdateUser :one
 UPDATE users
 SET
-  hashed_password = COALESCE($1, hashed_password),
-  password_changed_at = COALESCE($2, password_changed_at),
-  full_name = COALESCE($3, full_name),
-  email = COALESCE($4, email),
-  is_email_verified = COALESCE($5, is_email_verified)
+    hashed_password = COALESCE($1, hashed_password),
+    password_changed_at = COALESCE($2, password_changed_at),
+    full_name = COALESCE($3, full_name),
+    email = COALESCE($4, email),
+    is_email_verified = COALESCE($5, is_email_verified)
 WHERE
-  username = $6
+    username = $6
 RETURNING username, hashed_password, full_name, email, password_changed_at, created_at, is_email_verified, role
 `
 

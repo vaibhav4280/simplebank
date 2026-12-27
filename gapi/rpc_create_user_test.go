@@ -65,6 +65,7 @@ func randomUser(t *testing.T) (user db.Users, password string) {
 		FullName:       util.RandomOwner(),
 		Role:           util.DepositorRole,
 		Email:          util.RandomEmail(),
+		IsEmailVerified: true,
 	}
 	return
 }

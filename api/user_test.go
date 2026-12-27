@@ -209,6 +209,7 @@ func randomUser(t *testing.T) (user db.Users, password string) {
 		HashedPassword: hashedPassword,
 		FullName:       util.RandomOwner(),
 		Email:          util.RandomEmail(),
+		IsEmailVerified: true,
 	}
 	return
 }

@@ -125,6 +125,11 @@ func (server *Server) loginUser(ctx *gin.Context) {
 		return
 	}
 
+	if !user.IsEmailVerified {
+		ctx.JSON(http.StatusForbidden, errorResponse(errors.New("email not verified")))
+		return
+	}
+
 	accessToken,accessPayload,err := server.tokenMaker.CreateToken(
 		user.Username,
 		user.Role,

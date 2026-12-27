@@ -1,11 +1,13 @@
+
 package gapi
 
 import (
 	"context"
 	"errors"
 	"time"
-	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	db "github.com/vaibhav4280/simplebank/db/sqlc"
 	"github.com/vaibhav4280/simplebank/pb"
 	"github.com/vaibhav4280/simplebank/util"
@@ -16,7 +18,7 @@ import (
 )
 
 func (server *Server) UpdateUser(ctx context.Context, req *pb.UpdateUserRequest) (*pb.UpdateUserResponse, error) {
-	authPayload, err := server.authorizeUser(ctx,[]string{util.BankerRole,util.DepositorRole})
+	authPayload, err := server.authorizeUser(ctx, []string{util.BankerRole, util.DepositorRole})
 	if err != nil {
 		return nil, unauthenticatedError(err)
 	}
@@ -26,7 +28,7 @@ func (server *Server) UpdateUser(ctx context.Context, req *pb.UpdateUserRequest)
 		return nil, invalidArgumentError(violations)
 	}
 
-	if  authPayload.Role != util.BankerRole && authPayload.Username != req.GetUsername() {
+	if authPayload.Role != util.BankerRole && authPayload.Username != req.GetUsername() {
 		return nil, status.Errorf(codes.PermissionDenied, "cannot update other user's info")
 	}
 
@@ -35,10 +37,6 @@ func (server *Server) UpdateUser(ctx context.Context, req *pb.UpdateUserRequest)
 		FullName: pgtype.Text{
 			String: req.GetFullName(),
 			Valid:  req.FullName != nil,
-		},
-		Email: pgtype.Text{
-			String: req.GetEmail(),
-			Valid:  req.Email != nil,
 		},
 	}
 
@@ -59,6 +57,32 @@ func (server *Server) UpdateUser(ctx context.Context, req *pb.UpdateUserRequest)
 		}
 	}
 
+	var pending *db.Users
+
+	if req.Email != nil {
+		current, err := server.store.GetUser(ctx, req.GetUsername())
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, status.Errorf(codes.NotFound, "user not found")
+			}
+			return nil, status.Errorf(codes.Internal, "failed to get user: %s", err)
+		}
+
+		if req.GetEmail() != current.Email {
+			taken, err := server.store.IsEmailTaken(ctx, req.GetEmail())
+			if err != nil {
+				return nil, status.Errorf(codes.Internal, "failed to check email: %s", err)
+			}
+
+			if taken {
+				return nil, status.Errorf(codes.AlreadyExists, "email already in use")
+			}
+
+			current.Email = req.GetEmail()
+			pending = &current
+		}
+	}
+
 	user, err := server.store.UpdateUser(ctx, arg)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -67,9 +91,16 @@ func (server *Server) UpdateUser(ctx context.Context, req *pb.UpdateUserRequest)
 		return nil, status.Errorf(codes.Internal, "failed to update user: %s", err)
 	}
 
+	if pending != nil {
+		if err := server.sendVerifyEmail(ctx, *pending); err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to send verification email: %s", err)
+		}
+	}
+
 	rsp := &pb.UpdateUserResponse{
 		User: convertUser(user),
 	}
+
 	return rsp, nil
 }
 
