@@ -51,6 +51,11 @@ func (server *Server) setupRouter(){
 	authRoutes.GET("/accounts/:id", server.getAccount)
 	authRoutes.GET("/accounts", server.listAccounts)
 	authRoutes.POST("/transfers", server.createTransfer)
+	bankerRoutes := router.Group("/banker").Use(authMiddleware(server.tokenMaker), bankerOnly(server.store))
+	bankerRoutes.GET("/check", server.checkBanker)
+	bankerRoutes.GET("/accounts", server.listAllAccounts)
+	bankerRoutes.POST("/accounts/:id/deposit", server.deposit)
+	bankerRoutes.POST("/accounts/:id/withdraw", server.withdraw)
 
 	server.router = router
 }

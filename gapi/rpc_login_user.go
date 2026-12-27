@@ -33,6 +33,13 @@ func (server *Server) LoginUser(ctx context.Context, req *pb.LoginUserRequest) (
 		return nil, status.Errorf(codes.NotFound, "incorrect password")
 	}
 
+	if !user.IsEmailVerified {
+		if err := server.sendVerifyEmail(ctx, user); err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to send verification email: %s", err)
+		}
+		return nil, status.Errorf(codes.PermissionDenied, "email not verified, check your inbox or spam for the link")
+	}
+
 	accessToken, accessPayload, err := server.tokenMaker.CreateToken(
 		user.Username,
 		user.Role,

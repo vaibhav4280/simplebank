@@ -1,10 +1,10 @@
+
 package db
 
 import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgtype"
-	
 )
 
 type VerifyEmailTxParams struct {
@@ -33,11 +33,16 @@ func (store *SQLStore) VerifyEmailTx(ctx context.Context, arg VerifyEmailTxParam
 
 		result.User, err = q.UpdateUser(ctx, UpdateUserParams{
 			Username: result.VerifyEmail.Username,
+			Email: pgtype.Text{
+				String: result.VerifyEmail.Email,
+				Valid:  true,
+			},
 			IsEmailVerified: pgtype.Bool{
 				Bool:  true,
 				Valid: true,
 			},
 		})
+
 		return err
 	})
 

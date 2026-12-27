@@ -1,3 +1,4 @@
+
 package gapi
 
 import (
@@ -6,6 +7,7 @@ import (
 	"time"
 
 	"github.com/golang/mock/gomock"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/require"
 	mockdb "github.com/vaibhav4280/simplebank/db/mock"
@@ -15,7 +17,6 @@ import (
 	"github.com/vaibhav4280/simplebank/util"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"github.com/jackc/pgx/v5"
 )
 
 func TestUpdateUserAPI(t *testing.T) {
@@ -39,7 +40,6 @@ func TestUpdateUserAPI(t *testing.T) {
 			req: &pb.UpdateUserRequest{
 				Username: user.Username,
 				FullName: &newName,
-				Email:    &newEmail,
 			},
 			buildStubs: func(store *mockdb.MockStore) {
 				arg := db.UpdateUserParams{
@@ -48,16 +48,12 @@ func TestUpdateUserAPI(t *testing.T) {
 						String: newName,
 						Valid:  true,
 					},
-					Email: pgtype.Text{
-						String: newEmail,
-						Valid:  true,
-					},
 				}
 				updatedUser := db.Users{
 					Username:          user.Username,
 					HashedPassword:    user.HashedPassword,
 					FullName:          newName,
-					Email:             newEmail,
+					Email:             user.Email,
 					PasswordChangedAt: user.PasswordChangedAt,
 					CreatedAt:         user.CreatedAt,
 					IsEmailVerified:   user.IsEmailVerified,
@@ -68,7 +64,7 @@ func TestUpdateUserAPI(t *testing.T) {
 					Return(updatedUser, nil)
 			},
 			buildContext: func(t *testing.T, tokenMaker token.Maker) context.Context {
-				return newContextWithBearerToken(t, tokenMaker, user.Username, user.Role ,time.Minute)
+				return newContextWithBearerToken(t, tokenMaker, user.Username, user.Role, time.Minute)
 			},
 			checkResponse: func(t *testing.T, res *pb.UpdateUserResponse, err error) {
 				require.NoError(t, err)
@@ -76,7 +72,7 @@ func TestUpdateUserAPI(t *testing.T) {
 				updatedUser := res.GetUser()
 				require.Equal(t, user.Username, updatedUser.Username)
 				require.Equal(t, newName, updatedUser.FullName)
-				require.Equal(t, newEmail, updatedUser.Email)
+				require.Equal(t, user.Email, updatedUser.Email)
 			},
 		},
 		{
@@ -84,7 +80,6 @@ func TestUpdateUserAPI(t *testing.T) {
 			req: &pb.UpdateUserRequest{
 				Username: user.Username,
 				FullName: &newName,
-				Email:    &newEmail,
 			},
 			buildStubs: func(store *mockdb.MockStore) {
 				arg := db.UpdateUserParams{
@@ -93,16 +88,12 @@ func TestUpdateUserAPI(t *testing.T) {
 						String: newName,
 						Valid:  true,
 					},
-					Email: pgtype.Text{
-						String: newEmail,
-						Valid:  true,
-					},
 				}
 				updatedUser := db.Users{
 					Username:          user.Username,
 					HashedPassword:    user.HashedPassword,
 					FullName:          newName,
-					Email:             newEmail,
+					Email:             user.Email,
 					PasswordChangedAt: user.PasswordChangedAt,
 					CreatedAt:         user.CreatedAt,
 					IsEmailVerified:   user.IsEmailVerified,
@@ -121,7 +112,7 @@ func TestUpdateUserAPI(t *testing.T) {
 				updatedUser := res.GetUser()
 				require.Equal(t, user.Username, updatedUser.Username)
 				require.Equal(t, newName, updatedUser.FullName)
-				require.Equal(t, newEmail, updatedUser.Email)
+				require.Equal(t, user.Email, updatedUser.Email)
 			},
 		},
 		{
@@ -137,7 +128,7 @@ func TestUpdateUserAPI(t *testing.T) {
 					Times(0)
 			},
 			buildContext: func(t *testing.T, tokenMaker token.Maker) context.Context {
-				return newContextWithBearerToken(t, tokenMaker, other.Username, other.Role,  time.Minute)
+				return newContextWithBearerToken(t, tokenMaker, other.Username, other.Role, time.Minute)
 			},
 			checkResponse: func(t *testing.T, res *pb.UpdateUserResponse, err error) {
 				require.Error(t, err)
@@ -151,7 +142,6 @@ func TestUpdateUserAPI(t *testing.T) {
 			req: &pb.UpdateUserRequest{
 				Username: user.Username,
 				FullName: &newName,
-				Email:    &newEmail,
 			},
 			buildStubs: func(store *mockdb.MockStore) {
 				store.EXPECT().

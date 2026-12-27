@@ -40,15 +40,40 @@ func (q *Queries) CreateVerifyEmail(ctx context.Context, arg CreateVerifyEmailPa
 	return i, err
 }
 
+const hasRecentVerifyEmail = `-- name: HasRecentVerifyEmail :one
+SELECT EXISTS (
+  SELECT 1 FROM verify_emails
+  WHERE username = $1 AND email = $2
+    AND created_at > now() - interval '1 minute'
+)
+`
+
+type HasRecentVerifyEmailParams struct {
+	Username string `json:"username"`
+	Email    string `json:"email"`
+}
+
+func (q *Queries) HasRecentVerifyEmail(ctx context.Context, arg HasRecentVerifyEmailParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasRecentVerifyEmail, arg.Username, arg.Email)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const updateVerifyEmail = `-- name: UpdateVerifyEmail :one
 UPDATE verify_emails
 SET
     is_used = TRUE
 WHERE
-    id = $1
-    AND secret_code = $2
-    AND is_used = FALSE
-    AND expired_at > now()
+    verify_emails.id = $1
+    AND verify_emails.secret_code = $2
+    AND verify_emails.is_used = FALSE
+    AND verify_emails.expired_at > now()
+    AND verify_emails.id = (
+        SELECT max(v.id)
+        FROM verify_emails v
+        WHERE v.username = verify_emails.username
+    )
 RETURNING id, username, email, secret_code, is_used, created_at, expired_at
 `
 

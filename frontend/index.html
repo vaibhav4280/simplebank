@@ -6,138 +6,154 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090e1b">
   <title>SimpleBank — Banking, made simple</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-shell">
+<div class="app-shell">
 
-    <aside class="sidebar">
-      <a class="brand" href="./">
-        <span class="brand-icon">S</span>
-        <span>simple<span class="brand-light">bank</span></span>
-      </a>
+  <aside class="sidebar">
+    <a class="brand" href="./">
+      <span class="brand-icon">S</span>
+      <span>simple<span class="brand-light">bank</span></span>
+    </a>
 
-      <div class="sidebar-label">WORKSPACE</div>
-      <nav class="side-nav">
-        <a class="nav-link active" href="#dashboard">
-          <span>▦</span> Overview
-        </a>
-        <a class="nav-link" href="#my-accounts">
-          <span>▣</span> My accounts
-        </a>
-        <a class="nav-link" href="#send-money">
-          <span>↗</span> Transfers
-        </a>
-        <a class="nav-link" href="#profile">
-          <span>♙</span> My profile
-        </a>
-      </nav>
+    <div class="sidebar-label">WORKSPACE</div>
 
-      <div class="sidebar-bottom">
-        <div class="security-card">
-          <span class="security-icon">✦</span>
-          <strong>Your money. Your control.</strong>
-          <p>Secure banking with protected authentication.</p>
-        </div>
-        <div class="sidebar-footer">SIMPLEBANK © 2026</div>
+    <nav class="side-nav" id="navigation">
+      <button class="nav-link active" type="button" data-page-target="overview">
+        <span>▦</span> Overview
+      </button>
+      <button class="nav-link" type="button" data-page-target="accounts">
+        <span>▣</span> My accounts
+      </button>
+      <button class="nav-link" type="button" data-page-target="create-account">
+        <span>＋</span> Open account
+      </button>
+      <button class="nav-link" type="button" data-page-target="transfer">
+        <span>↗</span> Transfer money
+      </button>
+      <button class="nav-link" type="button" data-page-target="profile">
+        <span>♙</span> My profile
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="security-card">
+        <span class="security-icon">✦</span>
+        <strong>Your money. Your control.</strong>
+        <p>Secure banking with protected authentication.</p>
       </div>
-    </aside>
+      <div class="sidebar-footer">SIMPLEBANK © 2026</div>
+    </div>
+  </aside>
 
-    <main class="main-content">
+  <main class="main-content">
 
-      <header class="topbar">
-        <div>
-          <div class="eyebrow">YOUR FINANCIAL SPACE</div>
-          <h1>Dashboard</h1>
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">YOUR FINANCIAL SPACE</div>
+        <h1 id="page-title">Overview</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="secure-pill"><span></span> Secure session</div>
+        <div class="avatar" id="avatar">S</div>
+      </div>
+    </header>
+
+    <div id="msg" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- GUEST / AUTHENTICATION -->
+    <section id="guest" class="auth-layout">
+      <div class="auth-intro">
+        <div class="eyebrow">BANKING, REIMAGINED</div>
+        <h2>Take control of<br>your <span>financial future.</span></h2>
+        <p>A simpler way to manage your accounts, move money and stay in control.</p>
+        <div class="auth-feature">
+          <span>✓</span> Protected authentication
+          <span>✓</span> Account management
         </div>
-        <div class="topbar-right">
-          <div class="secure-pill"><span></span> Secure session</div>
-          <div class="avatar" id="avatar">S</div>
-        </div>
-      </header>
+      </div>
 
-      <div id="msg" class="toast" role="status" aria-live="polite"></div>
-
-      <!-- AUTHENTICATION -->
-      <section id="guest" class="auth-layout">
-        <div class="auth-intro">
-          <div class="eyebrow">BANKING, REIMAGINED</div>
-          <h2>Take control of<br>your <span>financial future.</span></h2>
-          <p>A simpler way to manage your accounts, move money and stay in control.</p>
-          <div class="auth-feature">
-            <span>✓</span> Protected authentication
-            <span>✓</span> Real-time account information
-          </div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" type="button" data-auth="login">Sign in</button>
+          <button class="auth-tab" type="button" data-auth="register">Create account</button>
         </div>
 
-        <div class="auth-card">
-          <div class="auth-tabs">
-            <button class="auth-tab active" type="button" data-auth="login">Sign in</button>
-            <button class="auth-tab" type="button" data-auth="register">Create account</button>
-          </div>
+        <form id="login" class="auth-form">
+          <h2>Welcome back</h2>
+          <p class="muted">Enter your credentials to access your account.</p>
 
-          <form id="login" class="auth-form">
-            <h2>Welcome back</h2>
-            <p class="muted">Enter your credentials to access your account.</p>
+          <label>Username</label>
+          <input name="username" placeholder="Enter username" required minlength="3" pattern="[a-z0-9_]+">
 
-            <label>Username</label>
-            <input name="username" placeholder="Enter username" required minlength="3" pattern="[a-z0-9_]+">
+          <label>Password</label>
+          <input name="password" type="password" placeholder="Enter password" required minlength="6">
+          <label><input type="checkbox" name="as_banker" style="width:auto"> Sign in as banker</label>
+          <button class="primary-btn" type="submit">Sign in <span>→</span></button>
+        </form>
 
-            <label>Password</label>
-            <input name="password" type="password" placeholder="Enter password" required minlength="6">
+        <form id="register" class="auth-form" hidden>
+          <h2>Create your account</h2>
+          <p class="muted">Start your banking journey with SimpleBank.</p>
 
-            <button class="primary-btn" type="submit">Sign in <span>→</span></button>
-          </form>
+          <label>Username</label>
+          <input name="username" placeholder="Choose a username" required minlength="3" pattern="[a-z0-9_]+">
 
-          <form id="register" class="auth-form" hidden>
-            <h2>Create your account</h2>
-            <p class="muted">Start your banking journey with SimpleBank.</p>
+          <label>Full name</label>
+          <input name="full_name" placeholder="Your full name" required minlength="3">
 
-            <label>Username</label>
-            <input name="username" placeholder="Choose a username" required minlength="3" pattern="[a-z0-9_]+">
+          <label>Email address</label>
+          <input name="email" type="email" placeholder="you@example.com" required>
 
-            <label>Full name</label>
-            <input name="full_name" placeholder="Your full name" required minlength="3" pattern="[A-Za-z ]+">
+          <label>Password</label>
+          <input name="password" type="password" placeholder="Create a password" required minlength="6">
 
-            <label>Email address</label>
-            <input name="email" type="email" placeholder="you@example.com" required>
+          <button class="primary-btn" type="submit">Create account <span>→</span></button>
+        </form>
 
-            <label>Password</label>
-            <input name="password" type="password" placeholder="Create a password" required minlength="6">
+        <div class="auth-footnote">Your financial information stays protected.</div>
+      </div>
+    </section>
 
-            <button class="primary-btn" type="submit">Create account <span>→</span></button>
-          </form>
+    <!-- AUTHENTICATED APPLICATION -->
+    <section id="app" hidden>
 
-          <div class="auth-footnote">Your financial information stays protected.</div>
-        </div>
-      </section>
-
-      <!-- AUTHENTICATED DASHBOARD -->
-      <section id="profile" hidden>
-
-        <section id="dashboard" class="welcome-row">
+      <!-- OVERVIEW -->
+      <section class="page-view active" data-page="overview">
+        <div class="welcome-row">
           <div>
             <div class="eyebrow">PERSONAL BANKING</div>
             <h2>Welcome back, <span id="welcome-name">there</span>.</h2>
             <p class="muted">Here's what's happening with your accounts.</p>
           </div>
           <div class="date-chip" id="today"></div>
-        </section>
+        </div>
 
-        <section class="summary-grid">
+        <div class="summary-grid">
           <article class="summary-card">
             <div class="summary-top">
               <span>Total accounts</span>
               <span class="summary-icon">▣</span>
             </div>
             <strong id="account-count">0</strong>
-            <p>Your active banking accounts</p>
+            <p>Your banking accounts</p>
           </article>
 
           <article class="summary-card featured-summary">
+            <div class="summary-top">
+              <span>Total currencies</span>
+              <span class="summary-icon">◎</span>
+            </div>
+            <strong id="currency-count">0</strong>
+            <p>Different currencies held</p>
+          </article>
+
+          <article class="summary-card">
             <div class="summary-top">
               <span>Account status</span>
               <span class="summary-icon">✦</span>
@@ -145,153 +161,245 @@
             <strong>Active</strong>
             <p>Your banking workspace is ready</p>
           </article>
+        </div>
 
-          <article class="summary-card">
-            <div class="summary-top">
-              <span>Account currencies</span>
-              <span class="summary-icon">◎</span>
-            </div>
-            <strong id="currency-count">0</strong>
-            <p>Different currencies held</p>
-          </article>
-        </section>
-
-        <section id="my-accounts" class="content-panel">
+        <section class="content-panel">
           <div class="section-heading">
             <div>
-              <div class="eyebrow">YOUR MONEY</div>
-              <h2>Your accounts</h2>
-              <p class="muted">Manage your banking accounts in one place.</p>
+              <div class="eyebrow">FINANCIAL SUMMARY</div>
+              <h2>Balances by currency</h2>
+              <p class="muted">Your account balances are grouped by currency.</p>
             </div>
-            <button class="outline-btn" type="button" onclick="document.getElementById('create-account').scrollIntoView({behavior:'smooth'})">
-              + New account
-            </button>
+            <button class="outline-btn" type="button" data-go="accounts">View accounts →</button>
+          </div>
+          <div id="currency-totals" class="currency-totals">
+            <div class="empty-state">Loading balances...</div>
+          </div>
+        </section>
+
+        <section class="content-panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">QUICK ACTIONS</div>
+              <h2>What would you like to do?</h2>
+              <p class="muted">Access your most-used banking activities.</p>
+            </div>
           </div>
 
+          <div class="quick-actions">
+            <button class="action-card" type="button" data-go="create-account">
+              <span class="action-icon">＋</span>
+              <strong>Open account</strong>
+              <small>Create a new bank account</small>
+            </button>
+
+            <button class="action-card" type="button" data-go="transfer">
+              <span class="action-icon">↗</span>
+              <strong>Transfer money</strong>
+              <small>Send funds to another account</small>
+            </button>
+
+            <button class="action-card" type="button" data-go="accounts">
+              <span class="action-icon">▣</span>
+              <strong>My accounts</strong>
+              <small>Review your account balances</small>
+            </button>
+          </div>
+        </section>
+
+        <section class="content-panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">RECENTLY CREATED</div>
+              <h2>Your accounts</h2>
+            </div>
+            <button class="outline-btn" type="button" data-go="accounts">See all →</button>
+          </div>
+          <div id="overview-accounts" class="accounts-grid">
+            <div class="empty-state">Loading accounts...</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ALL USER ACCOUNTS -->
+      <section class="page-view" data-page="accounts" hidden>
+        <div class="page-intro">
+          <div class="eyebrow">YOUR MONEY</div>
+          <h2>My accounts</h2>
+          <p class="muted">View all bank accounts associated with your profile.</p>
+        </div>
+
+        <div class="summary-grid compact-summary">
+          <article class="summary-card">
+            <div class="summary-top"><span>Total accounts</span></div>
+            <strong id="accounts-page-count">0</strong>
+            <p>Accounts owned by you</p>
+          </article>
+          <article class="summary-card">
+            <div class="summary-top"><span>Currencies</span></div>
+            <strong id="accounts-page-currencies">0</strong>
+            <p>Different currencies</p>
+          </article>
+        </div>
+
+        <section class="content-panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">ACCOUNT PORTFOLIO</div>
+              <h2>All accounts</h2>
+            </div>
+            <button class="primary-btn compact-btn" type="button" data-go="create-account">+ Open account</button>
+          </div>
           <div id="accounts" class="accounts-grid">
             <div class="empty-state">Loading accounts...</div>
           </div>
+        </section>
+      </section>
 
-          <form id="account" class="inline-create" autocomplete="off">
-            <div>
-              <strong>Open another account</strong>
-              <p class="muted">Choose the currency for your new account.</p>
-            </div>
-            <div class="create-controls" id="create-account">
+      <!-- CREATE ACCOUNT -->
+      <section class="page-view" data-page="create-account" hidden>
+        <div class="page-intro">
+          <div class="eyebrow">GET STARTED</div>
+          <h2>Open a new account</h2>
+          <p class="muted">Choose the currency for your new bank account.</p>
+        </div>
+
+        <section class="content-panel form-panel">
+          <div class="form-heading-icon">＋</div>
+          <h2>Create bank account</h2>
+          <p class="muted">Your new account will be linked to your authenticated user.</p>
+
+          <form id="account" class="single-form">
+            <div class="field">
+              <label>Account currency</label>
               <select name="currency" required>
                 <option value="USD">USD — US Dollar</option>
                 <option value="EUR">EUR — Euro</option>
                 <option value="CAD">CAD — Canadian Dollar</option>
               </select>
-              <button class="primary-btn compact-btn" type="submit">Open account →</button>
             </div>
-          </form>
-        </section>
-
-        <section id="send-money" class="content-panel">
-          <div class="section-heading">
-            <div>
-              <div class="eyebrow">MOVE MONEY</div>
-              <h2>Send a transfer</h2>
-              <p class="muted">Transfer funds between compatible accounts.</p>
-            </div>
-            <span class="transfer-badge">SECURE TRANSFER</span>
-          </div>
-
-          <form id="transfer" class="transfer-form">
-            <div class="form-grid">
-              <div class="field">
-                <label>From account</label>
-                <select name="from_account_id" required>
-                  <option value="">Select source account</option>
-                </select>
-              </div>
-
-              <div class="field">
-                <label>Recipient account ID</label>
-                <input name="to_account_id" type="number" min="1" step="1" placeholder="Enter recipient ID" required>
-              </div>
-
-              <div class="field">
-                <label>Amount</label>
-                <input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
-              </div>
-
-              <div class="field">
-                <label>Transfer type</label>
-                <div class="static-field">Bank account transfer <span>↗</span></div>
-              </div>
-            </div>
-
-            <div class="transfer-notice">
+            <div class="form-note">
               <span>ⓘ</span>
-              Transfers require sufficient funds in the source account and matching currencies.
+              New accounts are created with an initial balance of zero.
             </div>
-
-            <button class="primary-btn transfer-btn" type="submit">Continue transfer <span>→</span></button>
+            <button class="primary-btn" type="submit">Create account →</button>
           </form>
         </section>
-
-        <section class="content-panel deposit-panel">
-          <div class="section-heading">
-            <div>
-              <div class="eyebrow">ACCOUNT FUNDING</div>
-              <h2>Deposit money</h2>
-              <p class="muted">Add funds to your own bank account.</p>
-            </div>
-            <span class="coming-label">NOT AVAILABLE</span>
-          </div>
-          <div class="deposit-info">
-            <span class="deposit-symbol">＋</span>
-            <div>
-              <strong>Deposit service is not enabled yet</strong>
-              <p>Your current backend does not expose a deposit endpoint. Your balance will never be changed by a simulated frontend transaction.</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="profile-settings" class="content-panel">
-          <div class="section-heading">
-            <div>
-              <div class="eyebrow">ACCOUNT SETTINGS</div>
-              <h2>Personal information</h2>
-              <p class="muted">Keep your account details up to date.</p>
-            </div>
-          </div>
-
-          <form id="update" class="profile-form">
-            <div class="form-grid">
-              <div class="field">
-                <label>Username</label>
-                <input id="who" disabled>
-              </div>
-              <div class="field">
-                <label>Full name</label>
-                <input name="full_name" placeholder="Full name" minlength="3" pattern="[A-Za-z ]+">
-              </div>
-              <div class="field">
-                <label>Email address</label>
-                <input name="email" type="email" placeholder="Email address">
-              </div>
-              <div class="field">
-                <label>New password</label>
-                <input name="password" type="password" placeholder="Leave blank to keep current password" minlength="6">
-              </div>
-            </div>
-            <button class="primary-btn compact-btn" type="submit">Save changes →</button>
-          </form>
-        </section>
-
-        <footer class="dashboard-footer">
-          <span>© 2026 SimpleBank. Built for simpler banking.</span>
-          <button id="logout" class="logout-btn" type="button">Sign out ↗</button>
-        </footer>
       </section>
-    </main>
-  </div>
 
-  <script src="api.js"></script>
-  <script src="app.js"></script>
-  <script src="bank.js"></script>
+      <!-- TRANSFER -->
+      <section class="page-view" data-page="transfer" hidden>
+        <div class="page-intro">
+          <div class="eyebrow">MOVE MONEY</div>
+          <h2>Transfer money</h2>
+          <p class="muted">Transfer funds from one account to another.</p>
+        </div>
+
+        <section class="content-panel form-panel">
+          <div class="form-heading-icon">↗</div>
+          <h2>New transfer</h2>
+          <p class="muted">Select your source account and enter the recipient account ID.</p>
+
+          <form id="transfer" class="single-form">
+            <div class="field">
+              <label>From account</label>
+              <select name="from_account_id" required>
+                <option value="">Select source account</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Recipient account ID</label>
+              <input name="to_account_id" type="number" min="1" step="1" placeholder="Enter recipient account ID" required>
+            </div>
+
+            <div class="field">
+              <label>Amount</label>
+              <input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+            </div>
+
+            <div class="form-note">
+              <span>ⓘ</span>
+              Transfers require sufficient funds and matching account currencies.
+            </div>
+
+            <button class="primary-btn" type="submit">Continue transfer →</button>
+          </form>
+        </section>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="page-view" data-page="profile" hidden>
+        <div class="page-intro">
+          <div class="eyebrow">ACCOUNT SETTINGS</div>
+          <h2>My profile</h2>
+          <p class="muted">Manage your personal information.</p>
+        </div>
+
+        <section class="content-panel form-panel">
+          <div class="form-heading-icon">♙</div>
+          <h2>Personal information</h2>
+          <p class="muted">Update your details and account password.</p>
+
+          <form id="update" class="single-form">
+            <div class="field">
+              <label>Username</label>
+              <input id="who" disabled>
+            </div>
+
+            <div class="field">
+              <label>Full name</label>
+              <input name="full_name" placeholder="Full name" minlength="3">
+            </div>
+
+            <div class="field">
+              <label>Email address</label>
+              <input name="email" type="email" placeholder="Email address">
+            </div>
+
+            <div class="field">
+              <label>New password</label>
+              <input name="password" type="password" placeholder="Leave blank to keep current password" minlength="6">
+            </div>
+
+            <button class="primary-btn" type="submit">Save changes →</button>
+          </form>
+        </section>
+      </section>
+
+      <footer class="dashboard-footer">
+        <span>© 2026 SimpleBank. Built for simpler banking.</span>
+        <button id="logout" class="logout-btn" type="button">Sign out ↗</button>
+      </footer>
+    </section>
+    
+    <section id="banker" hidden>
+      <section class="content-panel">
+        <h2>Deposit / Withdraw</h2>
+        <form id="adjust">
+          <div class="form-grid">
+            <div class="field"><label>Account ID</label><input name="account_id" type="number" min="1" step="1" required></div>
+            <div class="field"><label>Amount</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+            <div class="field"><label>Action</label>
+              <select name="action"><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select>
+            </div>
+          </div>
+          <button class="primary-btn compact-btn" type="submit">Submit</button>
+        </form>
+      </section>
+      <section class="content-panel">
+        <h2>All accounts</h2>
+        <div id="all-accounts"></div>
+        <button id="more" class="outline-btn" type="button" hidden>Load more</button>
+      </section>
+      <button id="banker-logout" class="logout-btn" type="button">Sign out ↗</button>
+    </section>
+  </main>
+</div>
+
+<script src="api.js"></script>
+<script src="app.js"></script>
+<script src="bank.js"></script>
+<script src="banker.js"></script>
 </body>
 </html>
