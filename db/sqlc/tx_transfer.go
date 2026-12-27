@@ -1,12 +1,18 @@
 package db
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+var ErrInsufficientFunds = errors.New("insufficient balance")
 
 // TransferTxParams contains the input parameters of the transfer transaction
 type TransferTxParams struct {
 	FromAccountID int64 `json:"from_account_id"`
 	ToAccountID   int64 `json:"to_account_id"`
 	Amount        int64 `json:"amount"`
+	RequireFunds bool `json:"-"`
 }
 
 // TransferTxResult is the result of the transfer transaction
@@ -57,7 +63,13 @@ func (store *SQLStore) TransferTx(ctx context.Context, arg TransferTxParams) (Tr
 			result.ToAccount, result.FromAccount, err = addMoney(ctx, q, arg.ToAccountID, arg.Amount, arg.FromAccountID, -arg.Amount)
 		}
 
-		return err
+		if err != nil {
+			return err
+		}
+		if arg.RequireFunds && result.FromAccount.Balance < 0 {
+			return ErrInsufficientFunds // rolls everything back
+		}
+		return nil
 	})
 
 	return result, err

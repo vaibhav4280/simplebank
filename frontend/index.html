@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Bank</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Simple Bank</h1>
+    <p id="msg" role="status"></p>
+
+    <section id="guest">
+      <form id="login">
+        <h2>Log in</h2>
+        <input name="username" placeholder="Username" required minlength="3" pattern="[a-z0-9_]+">
+        <input name="password" type="password" placeholder="Password" required minlength="6">
+        <button>Log in</button>
+      </form>
+
+      <form id="register">
+        <h2>Create account</h2>
+        <input name="username" placeholder="Username (a-z, 0-9, _)" required minlength="3" pattern="[a-z0-9_]+">
+        <input name="full_name" placeholder="Full name" required minlength="3" pattern="[A-Za-z ]+">
+        <input name="email" type="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password" required minlength="6">
+        <button>Sign up</button>
+      </form>
+    </section>
+
+    <section id="profile" hidden>
+      <form id="update">
+        <h2>Your profile (<span id="who"></span>)</h2>
+        <input name="full_name" placeholder="Full name" minlength="3" pattern="[A-Za-z ]+">
+        <input name="email" type="email" placeholder="Email">
+        <input name="password" type="password" placeholder="New password (optional)" minlength="6">
+        <button>Save changes</button>
+      </form>
+      <form id="account">
+        <h2>My accounts</h2>
+        <ul id="accounts"></ul>
+        <select name="currency"><option>USD</option><option>EUR</option><option>CAD</option></select>
+        <button>Open account</button>
+      </form>
+
+      <form id="transfer">
+        <h2>Send money</h2>
+        <select name="from_account_id" required></select>
+        <input name="to_account_id" type="number" min="1" placeholder="Recipient account ID" required>
+        <input name="amount" type="number" min="1" step="1" placeholder="Amount" required>
+        <button>Transfer</button>
+      </form>
+      <button id="logout">Log out</button>
+    </section>
+  </main>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+  <script src="bank.js"></script>
+</body>
+</html>

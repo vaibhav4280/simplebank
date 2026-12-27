@@ -2,7 +2,7 @@ package api
 
 import (
 	"fmt"
-
+	"net/http"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
@@ -62,4 +62,8 @@ func (server *Server) Start(address string) error {
 
 func errorResponse(err error) gin.H {
 	return gin.H{"error": err.Error()}
+}
+
+func (server *Server) Handler() http.Handler {
+	return server.router
 }

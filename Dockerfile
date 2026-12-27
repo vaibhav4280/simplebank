@@ -39,6 +39,7 @@ COPY app.env .
 # Copy scripts
 COPY start.sh .
 COPY wait-for.sh .
+COPY frontend ./frontend
 
 # Copy database migrations
 COPY db/migration ./migration
