@@ -15,6 +15,7 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rakyll/statik/fs"
+	"crypto/tls"
 	"github.com/rs/zerolog"
 	zerologlog "github.com/rs/zerolog/log"
 	"github.com/vaibhav4280/simplebank/api"
@@ -60,8 +61,12 @@ func main() {
 	defer conn.Close()
 
 	store := db.NewStore(conn)
-	redisOpt := asynq.RedisClientOpt{
-		Addr:config.RedisAddress,
+	var redisOpt asynq.RedisConnOpt = asynq.RedisClientOpt{Addr: config.RedisAddress}
+	if config.RedisTLS {
+		redisOpt = asynq.RedisClusterClientOpt{
+			Addrs:     []string{config.RedisAddress},
+			TLSConfig: &tls.Config{},
+		}
 	}
 	waitGroup, ctx := errgroup.WithContext(ctx)
 	taskDistributor := worker.NewRedisTaskDistributor(redisOpt)
@@ -78,7 +83,7 @@ func runTaskProcessor(
     ctx context.Context,
     waitGroup *errgroup.Group,
     config util.Config,
-    redisOpt asynq.RedisClientOpt,
+    redisOpt asynq.RedisConnOpt,
     store db.Store,
 ) {
     mailer := mail.NewGmailSender(
@@ -87,7 +92,7 @@ func runTaskProcessor(
         config.EmailSenderPassword,
     )
 
-    taskProcessor := worker.NewRedisTaskProcessor(redisOpt, store, mailer)
+    taskProcessor := worker.NewRedisTaskProcessor(redisOpt, store, mailer, config.FrontendURL)
 
     zerologlog.Info().Msg("start task processor")
 
@@ -134,6 +139,12 @@ func runGatewayServer(ctx context.Context,waitGroup *errgroup.Group,config util.
 
 	mux := http.NewServeMux()
 	mux.Handle("/", grpcMux)
+	mux.Handle("/app/", http.StripPrefix("/app/", http.FileServer(http.Dir("./frontend"))))
+	bankServer, err := api.NewServer(config, store)
+	if err != nil {
+		log.Fatal("cannot create bank server", err)
+	}
+	mux.Handle("/bank/", http.StripPrefix("/bank", bankServer.Handler()))
 
 	statikFS , err := fs.New()
 	if err!=nil {

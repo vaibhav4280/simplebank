@@ -19,6 +19,8 @@ type Config struct {
 	EmailSenderAddress   string        `mapstructure:"EMAIL_SENDER_ADDRESS"`
 	EmailSenderPassword  string        `mapstructure:"EMAIL_SENDER_PASSWORD"`
 	AllowedOrigins       []string      `mapstructure:"ALLOWED_ORIGINS"`
+	FrontendURL string `mapstructure:"FRONTEND_URL"`
+	RedisTLS    bool   `mapstructure:"REDIS_TLS"`
 }
 
 // LoadConfig loads configuration from environment variables or a from config file.

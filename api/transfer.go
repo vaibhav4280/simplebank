@@ -46,11 +46,16 @@ func (server *Server) createTransfer(ctx *gin.Context) {
 		FromAccountID: req.FromAccountID,
 		ToAccountID:   req.ToAccountID,
 		Amount:          req.Amount,
+		RequireFunds: true,
 	}
 
 	transfer, err := server.store.TransferTx(ctx, arg)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, errorResponse(err))
+		status := http.StatusInternalServerError
+		if errors.Is(err, db.ErrInsufficientFunds) {
+			status = http.StatusBadRequest
+		}
+		ctx.JSON(status, errorResponse(err))
 		return
 	}
 
