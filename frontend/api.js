@@ -1,27 +1,62 @@
+
 async function api(method, path, body, token) {
   const headers = {};
-  if (body) headers["Content-Type"] = "application/json";
-  if (token) headers["Authorization"] = "Bearer " + token;
 
-  const res = await fetch(path, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-
-  if (!res.ok) {
-    const fields = (data.details || [])
-      .flatMap((d) => d.field_violations || [])
-      .map((v) => `${v.field}: ${v.description}`)
-      .join(", ");
-    throw new Error(fields || data.message || data.error || "Request failed: " + res.status);
+  if (body) {
+    headers["Content-Type"] = "application/json";
   }
+
+  if (token) {
+    headers["Authorization"] = "Bearer " + token;
+  }
+
+  let response;
+
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error("Unable to connect to SimpleBank. Check your network connection.");
+  }
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const fields = (data.details || [])
+      .flatMap((detail) => detail.field_violations || [])
+      .map((violation) =>
+        `${violation.field}: ${violation.description}`
+      )
+      .join(", ");
+
+    throw new Error(
+      fields ||
+      data.message ||
+      data.error ||
+      "Request failed: " + response.status
+    );
+  }
+
   return data;
 }
 
-function show(text, ok) {
-  const el = document.getElementById("msg");
-  el.textContent = text;
-  el.className = ok ? "ok" : "error";
+let messageTimer;
+
+function show(message, success = true) {
+  const element = document.getElementById("msg");
+
+  if (!element) return;
+
+  element.textContent = message;
+  element.className = success ? "toast ok" : "toast error";
+
+  clearTimeout(messageTimer);
+
+  messageTimer = setTimeout(() => {
+    element.className = "toast";
+    element.textContent = "";
+  }, 5000);
 }

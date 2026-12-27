@@ -1,17 +1,42 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Verify email</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090e1b">
+  <title>Email verification — SimpleBank</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>Email verification</h1>
-    <p id="msg" role="status">Verifying...</p>
-    <a href="./">Go to Simple Bank</a>
+  <main style="max-width:520px; margin:100px auto; padding:20px;">
+    <div class="auth-card">
+      <a class="brand" href="./">
+        <span class="brand-icon">S</span>
+        <span>simple<span class="brand-light">bank</span></span>
+      </a>
+
+      <div style="margin-top:40px;">
+        <div class="eyebrow">ACCOUNT SECURITY</div>
+        <h1 style="font-size:28px; margin:12px 0;">Email verification</h1>
+        <p class="muted" style="margin-bottom:25px;">
+          We're checking your verification link. Please wait.
+        </p>
+
+        <div id="msg" class="toast" role="status" aria-live="polite">
+          Verifying your email...
+        </div>
+
+        <a href="./" class="primary-btn" style="display:block; text-align:center; text-decoration:none; margin-top:25px;">
+          Return to SimpleBank →
+        </a>
+      </div>
+    </div>
   </main>
+
   <script src="api.js"></script>
   <script src="verify.js"></script>
 </body>
