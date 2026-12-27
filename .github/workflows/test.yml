@@ -1,6 +1,8 @@
 name: run unit tests
 
 on:
+  push:
+    branches: ["local"]
   pull_request:
     branches: ["main"]
   workflow_call:
@@ -11,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      DB_SOURCE: postgresql://root:${{ secrets.POSTGRES_PASSWORD_URLENCODED }}@localhost:5433/simple_bank?sslmode=disable
+      DB_SOURCE: postgresql://root:secret@localhost:5433/simple_bank?sslmode=disable
       SERVER_ADDRESS: :8080
 
     services:
@@ -19,7 +21,7 @@ jobs:
         image: postgres:14
         env:
           POSTGRES_USER: root
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_PASSWORD: secret
           POSTGRES_DB: simple_bank
         ports:
           - 5433:5432

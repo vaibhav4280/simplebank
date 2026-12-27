@@ -1,12 +1,4 @@
-DB_URL=postgresql://root:vaibhav%402024@localhost:5433/simple_bank?sslmode=disable
-postgres:
-	docker run --name postgres --network bank-network -p 5433:5432 -e POSTGRES_USER=root -e POSTGRES_PASSWORD='vaibhav@2024' -d postgres:14-alpine
-
-createdb:
-	docker exec -it postgres createdb --username=root --owner=root simple_bank
-
-dropdb:
-	docker exec -it postgres dropdb --username=root simple_bank
+DB_URL=postgresql://root:secret@localhost:5433/simple_bank?sslmode=disable
 
 migrateup:
 	migrate -path db/migration -database "$(DB_URL)" -verbose up
@@ -59,10 +51,14 @@ proto:
 evans:
 	evans --host localhost --port 9090 -r repl
 
-redis:
-	docker run --name redis -p 6379:6379 -d redis:8-alpine
 
 new_migration:
 	migrate create -ext sql -dir db/migration -seq $(name)
 
-.PHONY: postgres createdb dropdb migrateup migratedown migrateup1 migratedown1 db_docs db_schema sqlc test server mock proto evans redis new_migration
+up:
+	docker compose up -d
+
+down:
+	docker compose down
+
+.PHONY:  migrateup migratedown migrateup1 migratedown1 db_docs db_schema sqlc test server mock proto evans  new_migration up down 
